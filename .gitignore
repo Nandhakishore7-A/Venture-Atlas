@@ -1,0 +1,11 @@
+dist/
+.openai/*
+!.openai/hosting.json
+.env
+.env.*
+*.log
+*.tar
+node_modules/
+.DS_Store
+Thumbs.db
+
