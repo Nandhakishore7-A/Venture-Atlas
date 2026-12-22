@@ -7,6 +7,7 @@ import {themes,tone,contrast,cssTokens,paletteGrid} from './src/palettes.mjs'
 import {url,qPage,matched,grid} from './src/ui.mjs'
 const files=fs.readdirSync('dist',{recursive:true,encoding:'utf8'}).map(x=>x.replaceAll('\\','/')).filter(x=>x.endsWith('index.html'))
 const labels=new Set(),descriptions=new Set(),anchors=new Set(),pages=new Set(files.map(f=>'/'+f.slice(0,-10)))
+const base=process.env.SITE_ORIGIN?new URL(process.env.SITE_ORIGIN).pathname.replace(/\/+$/,''):''
 assert.equal(ideas.length,500);assert.equal(byId.size,500);assert.equal(featured.length,3)
 assert.equal(sectors.length,15);assert.equal(themes.length,30)
 assert.equal(files.length,507)
@@ -42,7 +43,9 @@ for(const file of files){
  assert(html.includes('rel="canonical"')||html.includes('content="noindex,follow"'))
  labels.add(html.match(/<title>([^<]+)<\/title>/)[1])
  descriptions.add(html.match(/name="description" content="([^"]+)"/)[1])
- for(const [,path] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
+ for(const [,href] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
+  assert(href.startsWith(base+'/'),href)
+  const path=href.slice(base.length)
  links++
  if(path.endsWith('/'))assert(pages.has(path),path)
  else assert(fs.existsSync('dist'+path),path)
@@ -58,6 +61,14 @@ for(const f of fs.readdirSync('src').filter(x=>x.endsWith('.mjs'))){
 }
 assert.doesNotMatch(fs.readFileSync('dist/styles.css','utf8'),/url\(['"]?http/i)
 if(fs.existsSync('dist/sitemap.xml'))assert.equal(fs.readFileSync('dist/sitemap.xml','utf8').split('<loc>').length-1,506)
+if(base){
+ const built=await import('./dist/ui.mjs')
+ assert.equal(built.url(ideas[0]),base+url(ideas[0]))
+ for(const html of [built.home(),built.explore(false),built.grid(ideas,2),built.matched(match(ideas,{})),built.header('home')]){
+  for(const [,href] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g))assert(href.startsWith(base+'/'),href)
+ }
+ assert(fs.readFileSync('dist/sitemap.xml','utf8').includes(new URL(process.env.SITE_ORIGIN).origin+base+'/ideas/'))
+}
 console.log({pages:files.length,distinctTitles:labels.size,uniqueDescriptions:descriptions.size,localLinks:links,discoverableBriefs:anchors.size,palettes:themes.length})
 const first=['index.html','ascent.jpg','features.jpg','nf.svg','styles.css','main.mjs','core.mjs','ui.mjs','ideas.mjs','brief.mjs','palettes.mjs']
 console.log('Uncompressed homepage and assets in bytes',first.reduce((n,f)=>n+fs.statSync('dist/'+f).size,0))

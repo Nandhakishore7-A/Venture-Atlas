@@ -3,12 +3,23 @@ import fs from 'node:fs'
 import {ideas} from './src/core.mjs'
 import {header,footer,home,explore,matchHeading,directory,url} from './src/ui.mjs'
 import {detail,plan} from './src/brief.mjs'
-const origin=process.env.SITE_ORIGIN?new URL(process.env.SITE_ORIGIN).origin:''
-if(origin&&!origin.startsWith('https://'))throw Error('Use HTTPS for SITE_ORIGIN')
+const site=process.env.SITE_ORIGIN?new URL(process.env.SITE_ORIGIN):null
+if(site&&(site.protocol!=='https:'||site.username||site.password||site.search||site.hash||!/^\/[A-Za-z0-9/_-]*$/.test(site.pathname)))throw Error('Use a clean HTTPS site URL for SITE_ORIGIN')
+const base=site?site.pathname.replace(/\/+$/,''):''
+const origin=site?site.origin+base:''
+const prefix=html=>html.replace(/(\b(?:href|src)=")\/(?!\/)/g,'$1'+base+'/')
 const esc=x=>x.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 const out='dist',routes=[]
 fs.mkdirSync(out,{recursive:true})
 for(const file of fs.readdirSync('src'))fs.copyFileSync('src/'+file,out+'/'+file)
+// Rewrite internal URLs in live-rendered templates as well as pre-rendered pages.
+for(const file of ['ui.mjs','brief.mjs']){
+ const path=out+'/'+file
+ let code=prefix(fs.readFileSync(path,'utf8'))
+ if(file==='ui.mjs')code=code.replace("=>'/ideas/'", "=>'"+base+"/ideas/'")
+ fs.writeFileSync(path,code)
+}
+fs.writeFileSync(out+'/styles.css',fs.readFileSync(out+'/styles.css','utf8').replaceAll('url(/features.jpg)','url(features.jpg)'))
 const policy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
 function page(path,id,title,desc,html,slug='',index=true){
  const full=esc(title+' | NexFounders'),d=esc(desc),loc=esc(origin+path)
@@ -21,7 +32,7 @@ ${index?`<link rel="canonical" href="${loc}">`:'<meta name="robots" content="noi
 ${meta('title',full)}${meta('description',d)}${meta('site_name','NexFounders Venture Atlas')}${meta('type',slug?'article':'website')}${origin?meta('image',origin+'/ascent.jpg')+meta('url',loc):''}
 <link rel="icon" href="/nf.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script type="module" src="/main.mjs"></script>
 </head><body data-page="${id}" data-slug="${slug}"><a class="skip" href="#main">Skip to content</a>${header(id)}<main id="main">${html}</main>${footer}</body></html>`
- fs.mkdirSync(out+path,{recursive:true});fs.writeFileSync(out+path+'index.html',body)
+ fs.mkdirSync(out+path,{recursive:true});fs.writeFileSync(out+path+'index.html',prefix(body))
  if(index)routes.push(path)
 }
 page('/','home','Venture Atlas – 500 AI Business Ideas','Discover 500 AI business ideas across 15 sectors. Match your skills and budget to a buyer, estimate pilot costs and build a four-week launch plan.',home())
@@ -46,4 +57,5 @@ fs.writeFileSync(out+'/_headers',`/*
   Cache-Control: public, max-age=86400
 `)
 console.log('Built',routes.length,'indexable routes and one local-only collection.',origin||'No fixed public origin.')
+fs.writeFileSync(out+'/.nojekyll','')
 

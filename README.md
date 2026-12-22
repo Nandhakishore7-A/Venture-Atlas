@@ -4,6 +4,8 @@ Explore 500 starting points for a small AI-assisted business. Each brief describ
 
 ## Open it
 
+Visit the public website at [Venture Atlas](https://nandhakishore7-a.github.io/Venture-Atlas/). GitHub Actions builds and deploys updates to the main branch automatically.
+
 Download **Venture-Atlas.html** using GitHub’s download raw file button and open the downloaded file in a modern browser. No installation, account or database is required. Open **Palettes** for the colour explorer. Local file storage and clipboard permissions vary by browser.
 
 ## Working with the site
@@ -26,7 +28,7 @@ node offline.mjs
 
 The static site is generated in `dist/`. The last command refreshes the standalone file. For a local HTTP preview, serve `dist/` at the root of a static server that handles directory indexes and serves .mjs files as JavaScript. For example, with Python installed, run `python -m http.server 8100 --bind 127.0.0.1 --directory dist`.
 
-For a public release, set the environment variable `SITE_ORIGIN` to the final HTTPS origin before building. This adds absolute canonical and social image URLs, an XML sitemap and a sitemap entry in robots.txt. Without a known domain, the generated pages use relative canonical paths. All 500 briefs are linked from /directory/. The saved collection is marked noindex. The site expects a root deployment, not a project subpath.
+For a public release, set the environment variable `SITE_ORIGIN` to the full HTTPS site URL, including any project subpath, before building and checking. This adds absolute canonical and social image URLs, an XML sitemap and a sitemap entry in robots.txt. Without a known domain, the generated pages use relative canonical paths and root deployment. All 500 briefs are linked from the directory. The saved collection is marked noindex.
 
 ## Data and limits
 

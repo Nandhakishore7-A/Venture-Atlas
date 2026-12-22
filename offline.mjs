@@ -5,7 +5,7 @@ import vm from 'node:vm'
 const read=name=>fs.readFileSync('src/'+name+'.mjs','utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'').replaceAll('\r\n','\n')
 const asset=(file,type)=>'data:'+type+';base64,'+fs.readFileSync('src/'+file).toString('base64')
 const logoImage=asset('nf.svg','image/svg+xml')
-const style=fs.readFileSync('dist/styles.css','utf8').replaceAll('\r\n','\n').replace('/features.jpg',asset('features.jpg','image/jpeg'))
+const style=fs.readFileSync('dist/styles.css','utf8').replaceAll('\r\n','\n').replace(/url\(\/?features\.jpg\)/,'url('+asset('features.jpg','image/jpeg')+')')
 let common=['ideas','core','ui','brief','palettes'].map(read).join('\n')
 common=common.replaceAll('/nf.svg',logoImage).replace('/ascent.jpg',asset('ascent.jpg','image/jpeg'))
 // Local navigation is rendered from an allowlist. No raw URL text becomes markup.
